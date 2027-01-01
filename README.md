@@ -4,6 +4,8 @@ NetChaos runs seeded network resilience experiments using the original C++17 sta
 
 ## Public dashboard demo
 
+**[Open the live NetChaos dashboard](https://network-chaos-emulator.vercel.app)**
+
 The hosted frontend is a read-only walkthrough of sample experiment records. It does not connect to a public API, run the C++ engine, or manipulate live traffic. For live rootless simulation, follow the local setup below.
 
 ## Build and verify
