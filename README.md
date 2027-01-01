@@ -1,5 +1,7 @@
 # NetChaos
 
+<img src="frontend/public/netchaos-logo.svg" alt="NetChaos network logo" width="64" height="64">
+
 NetChaos runs seeded network resilience experiments using the original C++17 statistical engine. The local FastAPI service manages rootless simulations and saved reports. Authorized Linux lab operators can separately test real traffic through TUN or an optional NFQUEUE adapter. The React + TypeScript dashboard in `frontend/` provides experiment controls, real-time simulation charts, profiles, comparisons and report exports.
 
 ## Public dashboard demo
@@ -34,7 +36,7 @@ build/chaos_emulator --duration 3 --latency-ms 10 --jitter-ms 0 --loss-p 0 --see
 .venv/bin/uvicorn backend.app:app --host 127.0.0.1 --port 8000 --workers 1
 ```
 
-Use an ordinary user account. Keep the API on loopback with one worker per database. No authentication or public deployment is provided. Open [Swagger UI](http://127.0.0.1:8000/docs). See [the contract](docs/API.md), [frontend handoff](docs/HANDOFF.md), [architecture](docs/ARCHITECTURE.md) and [status](PROJECT_STATUS.md).
+Use an ordinary user account. Keep the API on loopback with one worker per database. The API has no authentication and must not be publicly deployed; only the static demo is hosted. Open [Swagger UI](http://127.0.0.1:8000/docs). See [the contract](docs/API.md), [frontend handoff](docs/HANDOFF.md), [architecture](docs/ARCHITECTURE.md) and [status](PROJECT_STATUS.md).
 
 ## Run the dashboard locally (two terminals)
 

@@ -76,7 +76,7 @@ export function SettingsHelpPage({
             <Badge tone="amber">READ-ONLY DEMO</Badge>
             <p>This hosted version uses offline fixtures, not live measurements. It never connects to a network emulator or a visitor's local API.</p>
             <p>To run new experiments, save profiles, or generate server reports, clone the repository and follow the local setup instructions.</p>
-            <a href="https://github.com/Aditya2108cse/network-chaos-emulator/tree/feature/frontend" target="_blank" rel="noreferrer" className="font-medium text-[var(--accent-cyan)] underline">Open project and local setup instructions</a>
+            <a href="https://github.com/Aditya2108cse/network-chaos-emulator" target="_blank" rel="noreferrer" className="font-medium text-[var(--accent-cyan)] underline">Open project and local setup instructions</a>
           </div>
         </Card>
       ) : (

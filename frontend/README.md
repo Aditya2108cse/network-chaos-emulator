@@ -4,6 +4,12 @@ A responsive React + TypeScript dashboard for the local **NetChaos** simulation 
 
 > **Simulation Boundary:** Browser runs invoke only the rootless C++17 virtual-time UDP echo simulator (`--simulate --paced`). Live TUN and NFQUEUE adapters remain isolated CLI lab tools (`scripts/lab.sh`, `scripts/queue-lab.sh`) and are never exposed through the UI or HTTP API.
 
+## Public deployment
+
+**[Open NetChaos dashboard](https://network-chaos-emulator.vercel.app)**
+
+The Vercel project uses `frontend/` as its root, Node.js 22, `npm ci`, and `VITE_PUBLIC_DEMO=true npm run build` with output `dist/`. The public build is read-only, defaults to captured sample experiments, disables API connection settings, and sends a Content Security Policy disallowing API/WebSocket connections. The C++17 engine and FastAPI remain local. The original NetChaos icon is shared by the desktop/sidebar, mobile navigation, and browser favicon (`public/netchaos-logo.svg`).
+
 ## Stack
 
 - **React 18** + **TypeScript (strict)** + **Vite 6**
@@ -68,8 +74,9 @@ Keep the Windows Node installation if needed for Windows projects. Do not mix Wi
 | Variable | Default | Purpose |
 |---|---|---|
 | `VITE_API_BASE_URL` | `http://127.0.0.1:8000` | Default loopback base URL for REST and WebSocket connections |
+| `VITE_PUBLIC_DEMO` | `false` | Build-time flag: `true` forces read-only fixture mode and hides local API settings. |
 
-You can also override the API URL at runtime from **Settings & Help** (stored in browser `localStorage`).
+In a local build, you can also override the API URL at runtime from **Settings & Help** (stored in browser `localStorage`).
 
 ## Views & Capabilities
 
@@ -95,7 +102,7 @@ npm run preview    # Preview production bundle on http://localhost:5173
 
 ## Offline Demo Fixtures
 
-If the local API is not running, click **Explore with offline demo fixtures** (or toggle it in **Settings & Help**). The UI loads captured records from `docs/examples/` with an unmistakable striped **Offline Demo Mode** banner and `DEMO FIXTURE` badges so sample data is never mistaken for live measurements.
+The hosted demo always uses fixture mode. If the local API is not running, click **Explore with offline demo fixtures** (or toggle it in **Settings & Help**). The UI loads captured records from `docs/examples/` with an unmistakable striped **Offline Demo Mode** banner and `DEMO FIXTURE` badges so sample data is never mistaken for live measurements.
 
 ## Upgrade Next Steps
 
