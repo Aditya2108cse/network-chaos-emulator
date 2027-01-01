@@ -77,3 +77,26 @@ def test_failure(client, monkeypatch):
     client.post("/experiments", json={})
     assert client.post("/experiments/1/start").status_code == 503
     assert client.get("/experiments/1").json()["status"] == "failed"
+
+
+def test_persistence_and_origin(tmp_path, monkeypatch):
+    monkeypatch.setenv("NETCHAOS_DB", str(tmp_path / "db"))
+    with TestClient(app) as c:
+        assert (
+            c.post(
+                "/experiments", json={}, headers={"origin": "https://invalid.example"}
+            ).status_code
+            == 403
+        )
+        assert (
+            c.post(
+                "/experiments",
+                content='{"loss_p":1e400}',
+                headers={"content-type": "application/json"},
+            ).status_code
+            == 422
+        )
+        c.post("/experiments", json={})
+        c.post("/experiments/1/cancel")
+    with TestClient(app) as c:
+        assert c.get("/experiments/1").json()["status"] == "cancelled"

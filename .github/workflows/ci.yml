@@ -1,0 +1,24 @@
+name: NetChaos
+on: [push, pull_request]
+permissions:
+  contents: read
+jobs:
+  rootless:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 15
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with:
+          python-version: '3.12'
+      - run: |
+          python -m venv .venv
+          .venv/bin/pip install -r requirements.txt
+          cmake -S . -B build
+          cmake --build build -j2
+          ctest --test-dir build --output-on-failure
+          .venv/bin/python -m pytest -q
+      - run: |
+          cmake -S . -B build-san -DCMAKE_BUILD_TYPE=Debug -DCMAKE_CXX_FLAGS="-fsanitize=address,undefined -fno-omit-frame-pointer -fno-pie -no-pie"
+          cmake --build build-san -j2
+          ctest --test-dir build-san --output-on-failure

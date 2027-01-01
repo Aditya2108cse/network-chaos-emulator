@@ -15,7 +15,9 @@ from fastapi import (
     WebSocket,
     WebSocketDisconnect,
 )
+from fastapi.exceptions import RequestValidationError
 from fastapi.middleware.cors import CORSMiddleware
+from fastapi.responses import JSONResponse
 
 from .models import Config, Experiment, Snapshot
 from .reports import export
@@ -97,9 +99,11 @@ class Service:
 async def lifespan(app):
     global service
     service = Service()
-    yield
-    await service.shutdown()
-    service.db.close()
+    try:
+        yield
+    finally:
+        await service.shutdown()
+        service.db.close()
 
 
 app = FastAPI(title="NetChaos", lifespan=lifespan)
@@ -109,6 +113,28 @@ app.add_middleware(
     allow_methods=["GET", "POST", "PUT", "DELETE"],
     allow_headers=["Content-Type"],
 )
+
+
+@app.exception_handler(RequestValidationError)
+async def invalid_input(request, exc):
+    return JSONResponse(
+        status_code=422,
+        content={
+            "detail": [{k: e[k] for k in ("loc", "msg", "type")} for e in exc.errors()]
+        },
+    )
+
+
+@app.middleware("http")
+async def restrict_origin(request, call_next):
+    if (
+        request.method in ("POST", "PUT", "DELETE")
+        and request.headers.get("origin", origin) != origin
+    ):
+        return JSONResponse(status_code=403, content={"detail": "Origin not allowed"})
+    return await call_next(request)
+
+
 ID = Annotated[int, Path(gt=0, le=9223372036854775807)]
 Name = Annotated[str, Path(pattern=r"^[A-Za-z0-9_-]{1,64}$")]
 
@@ -218,10 +244,14 @@ async def stream(ws: WebSocket, id: ID):
 
 
 @app.get("/profiles", response_model=dict[str, Config])
-async def profiles():
+async def profiles(
+    limit: int = Query(100, ge=1, le=100), offset: int = Query(0, ge=0, le=2147483647)
+):
     return {
         r[0]: json.loads(r[1])
-        for r in service.db.execute("SELECT * FROM profiles ORDER BY name")
+        for r in service.db.execute(
+            "SELECT * FROM profiles ORDER BY name LIMIT ? OFFSET ?", (limit, offset)
+        )
     }
 
 
@@ -263,7 +293,7 @@ async def metrics():
     ):
         lines.append(f'netchaos_experiments{{status="{state}"}} {count}')
     r = service.db.execute(
-        "SELECT result FROM experiments WHERE result IS NOT NULL ORDER BY id DESC LIMIT 1"
+        "SELECT result FROM experiments WHERE result IS NOT NULL ORDER BY status IN ('running','paused') DESC,id DESC LIMIT 1"
     ).fetchone()
     if r:
         data = json.loads(r[0])
