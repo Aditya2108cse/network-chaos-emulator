@@ -8,7 +8,7 @@ if(NOT CMAKE_BUILD_TYPE)
   set(CMAKE_BUILD_TYPE Release)
 endif()
 
-add_compile_options(-Wall -Wextra -O2)
+add_compile_options(-Wall -Wextra)
 
 add_library(core
     src/net/TunInterface.cpp

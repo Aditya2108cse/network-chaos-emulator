@@ -1,4 +1,7 @@
-import subprocess, json, sys, signal
+import json
+import signal
+import subprocess
+import sys
 
 engine = sys.argv[1]
 
@@ -16,6 +19,7 @@ for field in ("seed", "duration", "pps", "loss_p", "port", "unknown"):
     assert (
         subprocess.run(
             [engine, "--validate", "--config", "-"],
+            check=False,
             input=json.dumps({field: -2}).encode(),
         ).returncode
         == 2
