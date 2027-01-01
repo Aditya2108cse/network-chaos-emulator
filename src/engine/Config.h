@@ -83,6 +83,14 @@ struct Config : Profile {
           (inet_pton(AF_INET, address.c_str(), buf) != 1 &&
            inet_pton(AF_INET6, address.c_str(), buf) != 1))))
       throw std::invalid_argument("unknown field or invalid selection");
+    if (!address.empty()) {
+      char canonical[INET6_ADDRSTRLEN];
+      if (!inet_ntop(address.find(':') == std::string::npos ? AF_INET
+                                                            : AF_INET6,
+                     buf, canonical, sizeof canonical))
+        throw std::invalid_argument("bad address");
+      address = canonical;
+    }
   }
 };
 inline const char *names[] = {"baseline", "chaos", "recovery"};
@@ -90,3 +98,14 @@ inline int secondsFor(const Config &c, int i) {
   return c.duration / 3 + (i == 1 ? c.duration % 3 : 0);
 }
 int simulate(const Config &, bool, volatile sig_atomic_t &);
+inline Profile download(const Config &c) {
+  Profile p = c;
+  p.seed += 7;
+  if (c.download_loss_p >= 0)
+    p.loss_p = c.download_loss_p;
+  if (c.download_latency_ms >= 0)
+    p.latency_ms = c.download_latency_ms;
+  if (c.download_bandwidth_mbps >= 0)
+    p.bandwidth_mbps = c.download_bandwidth_mbps;
+  return p;
+}

@@ -1,9 +1,11 @@
 #include "engine/Config.h"
+#include "net/NfQueue.h"
+#include <sys/prctl.h>
 volatile sig_atomic_t interrupted = 0;
 void stop(int) { interrupted = 1; }
 
 int live(Config c, std::string dev, std::string ip, std::string report,
-         std::string id) {
+         std::string id, bool nfq, bool validate) {
   if (dev.empty() || dev.size() > 15 ||
       dev.find_first_not_of(
           "abcdefghijklmnopqrstuvwxyzABCDEFGHIJKLMNOPQRSTUVWXYZ0123456789_-") !=
@@ -12,27 +14,34 @@ int live(Config c, std::string dev, std::string ip, std::string report,
   in_addr addr{};
   if (inet_pton(AF_INET, ip.c_str(), &addr) != 1)
     throw std::invalid_argument("IPv4 required");
-  if (c.direction != "both" || c.download_loss_p >= 0 ||
-      c.download_latency_ms >= 0 || c.download_bandwidth_mbps >= 0 ||
-      c.duplicate_p || c.corrupt_p || c.reorder_p || c.per_flow || c.port ||
-      !c.address.empty() || c.end_latency_ms >= 0 ||
-      c.end_bandwidth_mbps >= 0 || c.delay_model == "uniform" ||
-      c.delay_model == "exponential")
-    throw std::invalid_argument("simulation-only option");
+  if (nfq && (c.duplicate_p || c.corrupt_p))
+    throw std::invalid_argument("NFQUEUE supports single unchanged verdicts");
+#ifndef NETCHAOS_NFQUEUE
+  if (nfq)
+    throw std::runtime_error("build with NETCHAOS_NFQUEUE");
+#endif
+  if (validate)
+    return 0;
   if (unshare(CLONE_NEWNET))
     throw std::runtime_error("cannot create private lab namespace");
   TunInterface tun;
-  if (!tun.open(dev) || !tun.configure(ip))
+  std::unique_ptr<IPacketIO> queue;
+#ifdef NETCHAOS_NFQUEUE
+  if (nfq)
+    queue = openQueue();
+#endif
+  if (!nfq && (!tun.open(dev) || !tun.configure(ip)))
     throw std::runtime_error("TUN setup failed");
-  std::cerr << "Lab PID " << getpid() << " interface " << dev << std::endl;
-  J result = {{"mode", "live"}, {"id", id}, {"rtt_ms", nullptr}};
+  std::cerr << "Lab PID " << getpid() << " interface "
+            << (nfq ? "NFQUEUE 0" : dev) << std::endl;
+  J result = {{"mode", "live"}, {"id", id}};
   bool failed = false;
-  if (c.partition)
-    c.loss_p = 100;
+
   for (int i = 0; i < 3 && !interrupted && !failed; ++i) {
     MetricsCollector m;
-    ChaosEngine engine(tun, lossModel(c), delayModel(c), m,
-                       {c.filter, c.bandwidth_mbps});
+    ChaosEngine engine(nfq ? *queue : tun, m,
+                       {c.filter, c, download(c), double(secondsFor(c, i)), ip,
+                        c.address, c.direction, c.port});
     engine.setChaosEnabled(i == 1);
     auto start = SystemMonitor::sample();
     engine.start();
@@ -44,19 +53,26 @@ int live(Config c, std::string dev, std::string ip, std::string report,
     auto end = SystemMonitor::sample();
     auto sys = SystemMonitor::between(start, end);
     auto s = m.snapshot();
-    auto discarded = s.matched_in - s.matched_out - s.dropped_total();
-    failed = engine.failed || discarded ||
-             s.packets_in != s.packets_out + s.dropped_total();
+    auto discarded =
+        s.matched_in + engine.duplicates - s.matched_out - s.dropped_total();
+    auto lost = s.matched_in - (s.matched_out - engine.copies_out);
+    failed =
+        engine.failed || discarded ||
+        s.packets_in + engine.duplicates != s.packets_out + s.dropped_total();
     result[names[i]] = {
         {"matched", s.matched_in},
         {"forwarded", s.matched_out},
+        {"duplicates", engine.duplicates},
+        {"corrupted", s.corrupted},
         {"discarded", discarded},
         {"model_drops", s.dropped_loss},
         {"queue_drops", s.dropped_shaper},
-        {"loss_pct", s.matched_in
-                         ? 100. * (discarded + s.dropped_total()) / s.matched_in
-                         : 0},
+        {"loss_pct", s.matched_in ? 100. * lost / s.matched_in : 0},
         {"processing_ms", s.latency.mean_us / 1000},
+        {"rtt_ms", engine.echo_count
+                       ? J(engine.echo_total_ms / engine.echo_count)
+                       : J(nullptr)},
+        {"echoes", engine.echo_count},
         {"min_ms", s.latency.min_us / 1000.},
         {"max_ms", s.latency.max_us / 1000.},
         {"jitter_ms", s.latency.stddev_us / 1000},
@@ -66,14 +82,16 @@ int live(Config c, std::string dev, std::string ip, std::string report,
         {"rss_mb", sys.memory_mb},
         {"threads", sys.threads}};
   }
+  queue.reset();
   tun.close();
   bool restored = if_nametoindex(dev.c_str()) == 0 && errno == ENODEV;
-  result["network_restored"] = restored;
-  result["status"] = failed || !restored ? "failed"
-                     : interrupted       ? "stopped"
-                                         : "completed";
-  std::cout << result.dump(2) << std::endl;
+  result["backend"] = nfq ? "nfqueue" : "tun";
+  result["network_restored"] = nfq ? J(nullptr) : J(restored);
+  result["status"] = failed || (!nfq && !restored) ? "failed"
+                     : interrupted                 ? "stopped"
+                                                   : "completed";
   ReportGenerator::writeToFile(result.dump(2), report);
+  std::cout << result.dump(2) << std::endl;
   return result["status"] == "completed" ? 0 : 1;
 }
 int main(int argc, char **argv) try {
@@ -82,7 +100,8 @@ int main(int argc, char **argv) try {
   J data = J::object(), over = J::object();
   std::string dev = "tun0", ip = "10.8.0.1", report = "chaos_report.txt",
               id = "EXP-001";
-  bool lab = false, check = false, pace = false;
+  bool nfq = false, simulation = false, lab = false, check = false,
+       pace = false;
   for (int i = 1; i < argc; ++i) {
     std::string k = argv[i];
     if (k == "--help") {
@@ -94,8 +113,14 @@ int main(int argc, char **argv) try {
       lab = true;
       continue;
     }
-    if (k == "--simulate")
+    if (k == "--nfqueue") {
+      nfq = true;
       continue;
+    }
+    if (k == "--simulate") {
+      simulation = true;
+      continue;
+    }
     if (k == "--validate") {
       check = true;
       continue;
@@ -135,14 +160,18 @@ int main(int argc, char **argv) try {
                     : J::parse(v);
     }
   }
+  if ((lab && (simulation || pace)) || (nfq && !lab) || !data.is_object())
+    throw std::invalid_argument("invalid mode or profile");
   data.update(over);
   Config c;
   c.load(data);
+  if (lab)
+    return live(c, dev, ip, report, id, nfq, check);
   if (check)
     return 0;
-  if (lab)
-    return live(c, dev, ip, report, id);
-  return simulate(c,pace,interrupted);
+  if (pace && prctl(PR_SET_PDEATHSIG, SIGKILL))
+    throw std::runtime_error("cannot supervise worker");
+  return simulate(c, pace, interrupted);
 } catch (const std::exception &e) {
   std::cerr << e.what() << std::endl;
   return 2;

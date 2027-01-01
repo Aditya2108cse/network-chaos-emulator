@@ -6,6 +6,7 @@
 #include "../net/PacketParser.h"
 #include "../scheduler/DelayQueue.h"
 
+#include "Link.h"
 #include <atomic>
 #include <memory>
 #include <optional>
@@ -26,13 +27,15 @@ class ChaosEngine {
 public:
   struct Options {
     ProtocolFilter protocol = ProtocolFilter::All;
-    double bandwidth_mbps = 0.0; // 0 = unlimited (no shaping)
-    int max_queue_ms = 300;      // shaper queue limit before tail drop
+    Profile upload, download;
+    double seconds = 1;
+    std::string local = "10.8.0.1", address = "", direction = "both";
+    int port = 0;
   };
-
-  ChaosEngine(IPacketIO &io, std::unique_ptr<ILossModel> loss_model,
-              std::unique_ptr<IDelayModel> delay_model,
-              MetricsCollector &metrics, Options options);
+  ChaosEngine(IPacketIO &io, MetricsCollector &metrics, Options options);
+  // Final counters are read after stop() has joined both workers.
+  uint64_t duplicates = 0, copies_out = 0, echo_count = 0;
+  double echo_total_ms = 0;
   ~ChaosEngine();
 
   void start();
@@ -52,11 +55,9 @@ private:
   void schedulerLoop();
 
   IPacketIO &io_;
-  std::unique_ptr<ILossModel> loss_model_;
-  std::unique_ptr<IDelayModel> delay_model_;
+  Link<std::string> up_, down_;
   MetricsCollector &metrics_;
   Options options_;
-  std::optional<TokenBucket> bucket_;
 
   DelayQueue queue_;
   std::thread capture_thread_;

@@ -13,70 +13,11 @@ struct Event {
            std::tie(b.due, b.origin, b.down, b.copy);
   }
 };
-struct Link {
-  Profile p;
-  std::mt19937 rng;
-  std::unique_ptr<ILossModel> loss;
-  std::unique_ptr<IDelayModel> delay;
-  std::map<int, TokenBucket> buckets;
-  explicit Link(Profile profile)
-      : p(profile), rng(p.seed + 2), loss(lossModel(p)) {
-    // Use a positive offset so the jitter sample is signed even during ramps.
-    profile.latency_ms = 30000;
-    delay = delayModel(profile);
-  }
-  bool chance(double pct) {
-    return std::uniform_real_distribution<>(0, 100)(rng) < pct;
-  }
-  Time latency(double fraction) {
-    double base = p.latency_ms;
-    if (p.end_latency_ms >= 0)
-      base += (p.end_latency_ms - base) * fraction;
-    double noise;
-    if (p.delay_model == "uniform")
-      noise = std::uniform_real_distribution<>(-sqrt(3.), sqrt(3.))(rng) *
-              p.jitter_ms;
-    else if (p.delay_model == "exponential")
-      noise = (std::exponential_distribution<>(1)(rng) - 1) * p.jitter_ms;
-    else
-      noise = delay->nextDelayMicros() / 1000. - 30000;
-    return std::max<Time>(0, llround((base + noise) * 1000));
-  }
-  bool shape(Event &e, double fraction) {
-    double mbps = p.bandwidth_mbps;
-    if (p.end_bandwidth_mbps >= 0)
-      mbps += (p.end_bandwidth_mbps - mbps) * fraction;
-    if (mbps <= 0)
-      return true;
-    double rate = mbps * 125000;
-    auto &bucket = buckets
-                       .try_emplace(p.per_flow ? e.flow : 0, rate,
-                                    std::max(3000., rate * .01))
-                       .first->second;
-    bucket.setRate(rate);
-    auto now = TokenBucket::Clock::time_point(microseconds(e.start)), out = now;
-    if (!bucket.tryReserve(bytes, now, milliseconds(300), out))
-      return false;
-    e.due += duration_cast<microseconds>(out - now).count();
-    return true;
-  }
-};
-Profile download(const Config &c) {
-  Profile p = c;
-  p.seed += 7;
-  if (c.download_loss_p >= 0)
-    p.loss_p = c.download_loss_p;
-  if (c.download_latency_ms >= 0)
-    p.latency_ms = c.download_latency_ms;
-  if (c.download_bandwidth_mbps >= 0)
-    p.bandwidth_mbps = c.download_bandwidth_mbps;
-  return p;
-}
 struct Phase {
   const Config &c;
   int index;
   Time length;
-  Link up, down;
+  Link<int> up, down;
   std::priority_queue<Event> queue;
   long long sent = 0, received = 0, drops = 0, overflow = 0, copies = 0,
             corrupt = 0, reordered = 0, echoes = 0, matched = 0;
@@ -113,7 +54,10 @@ struct Phase {
       Event item = e;
       item.copy = i;
       double f = std::min(1., double(e.start) / length);
-      if (queue.size() >= 4096 || (active && !link.shape(item, f))) {
+      auto now = TokenBucket::Clock::time_point(microseconds(e.start)),
+           out = now;
+      if (queue.size() >= 4096 ||
+          (active && !link.shape(e.flow, bytes, now, out, f))) {
         if (!i) {
           ++drops;
           ++overflow;
@@ -121,11 +65,12 @@ struct Phase {
         }
         break;
       }
+      item.due += duration_cast<microseconds>(out - now).count();
       copies += i;
       if (active) {
         item.due += link.latency(f);
         if (link.chance(link.p.reorder_p) &&
-            ((e.origin * c.pps / 1000000) % 2 == 0))
+            (((e.origin * c.pps + 999999) / 1000000) % 2 == 0))
           item.due += 2000000 / c.pps;
         if (link.chance(link.p.corrupt_p)) {
           item.payload ^= 1;

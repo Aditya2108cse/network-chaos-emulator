@@ -15,3 +15,7 @@ Rootless Release benchmark at dbd26b7
     /usr/bin/time -f 'wall=%e cpu=%P maxRSS=%M KiB' build/chaos_emulator --duration 30 --pps 50000 --loss-p 0 --jitter-ms 0 --latency-ms 10
 
 Three million simulated legs in 0.24 wall seconds, 96% CPU, 3968 KiB maximum RSS. Chaos RTT 20 ms, residence 10 ms, aggregate simulated throughput 960 Mbps. Virtual time excludes host scheduling.
+
+Follow-up after adding ICMP correlation and the shared link models, same settings. The engine paired five ICMP requests and replies, reporting 20.685 ms mean RTT alongside 10.667 ms mean residence across all 757 packets. Ping reported 20.761 ms through TUN and 20.211 ms through NetEm. Both HTTP probes returned 200. Receiver rates were 5.12 and 5.13 Mbps respectively. The TUN chaos phase used 1.159% CPU and 4.375 MiB ending RSS.
+
+The optional queue lab passed five loopback pings through ten NFQUEUE accept verdicts. Mean ping RTT was 21.480 ms, mean residence 10.478 ms. Only the ICMP accept path was exercised with the kernel queue.
