@@ -1,3 +1,5 @@
+> Historical design notes for the original two-phase engine. Commands, safety guidance and feature status below are obsolete. Use the [current README](../README.md) and [architecture](../docs/ARCHITECTURE.md).
+
 # Network Latency & Packet-Loss Chaos Emulator
 
 > **A software-only network chaos testing engine built in C++17 for

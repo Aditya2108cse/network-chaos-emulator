@@ -1,0 +1,8 @@
+nlohmann_json>=3.11,<4
+fastapi>=0.115,<1
+uvicorn>=0.30,<1
+websockets>=13,<18
+reportlab>=4,<6
+pydantic>=2.9,<3
+pytest>=8,<10
+httpx>=0.27,<1

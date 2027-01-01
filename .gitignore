@@ -9,3 +9,12 @@ cmake_install.cmake
 Makefile
 .vscode/
 .idea/
+
+.venv/
+__pycache__/
+*.sqlite*
+.pytest_cache/
+.ruff_cache/
+build-*/
+.env
+test_engine

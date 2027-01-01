@@ -29,6 +29,7 @@ public:
     bool tryReserve(size_t bytes, Clock::time_point now,
                     std::chrono::microseconds max_wait, Clock::time_point& depart);
 
+    void setRate(double rate) {rate_=rate;}
     double rate() const { return rate_; }
 
 private:

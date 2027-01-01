@@ -1,0 +1,31 @@
+{
+  "id": 1,
+  "created": "2027-01-01 18:20:24",
+  "status": "created",
+  "config": {
+    "duration": 3,
+    "pps": 100,
+    "seed": 42,
+    "loss_model": "bernoulli",
+    "delay_model": "gaussian",
+    "latency_ms": 10.0,
+    "jitter_ms": 0.0,
+    "bandwidth_mbps": 0.0,
+    "loss_p": 0.0,
+    "duplicate_p": 0.0,
+    "corrupt_p": 0.0,
+    "reorder_p": 0.0,
+    "partition": false,
+    "per_flow": false,
+    "protocol": "all",
+    "port": 0,
+    "address": "",
+    "direction": "both",
+    "download_loss_p": -1.0,
+    "download_latency_ms": -1.0,
+    "download_bandwidth_mbps": -1.0,
+    "end_latency_ms": -1.0,
+    "end_bandwidth_mbps": -1.0
+  },
+  "result": null
+}

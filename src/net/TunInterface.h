@@ -1,7 +1,7 @@
 #pragma once
 #include "PacketIO.h"
-#include <string>
 #include <cstdint>
+#include <string>
 #include <vector>
 
 namespace chaos {
@@ -22,44 +22,42 @@ namespace chaos {
 //  - CAP_NET_ADMIN privilege requirement instead of full root
 class TunInterface : public IPacketIO {
 public:
-    TunInterface() = default;
-    ~TunInterface() override;
+  TunInterface() = default;
+  ~TunInterface() override;
 
-    // Non-copyable, movable (owns a raw OS fd).
-    TunInterface(const TunInterface&) = delete;
-    TunInterface& operator=(const TunInterface&) = delete;
-    TunInterface(TunInterface&& other) noexcept;
-    TunInterface& operator=(TunInterface&& other) noexcept;
+  // Non-copyable, movable (owns a raw OS fd).
+  TunInterface(const TunInterface &) = delete;
+  TunInterface &operator=(const TunInterface &) = delete;
+  TunInterface(TunInterface &&other) noexcept;
+  TunInterface &operator=(TunInterface &&other) noexcept;
 
-    // Opens /dev/net/tun and registers a TUN device with the requested
-    // name (e.g. "tun0"). Requires CAP_NET_ADMIN. Returns false on failure
-    // (check errno / stderr for the reason).
-    bool open(const std::string& dev_name);
+  // Opens /dev/net/tun and registers a TUN device with the requested
+  // name (e.g. "tun0"). Requires CAP_NET_ADMIN. Returns false on failure
+  // (check errno / stderr for the reason).
+  bool open(const std::string &dev_name);
 
-    // Brings the interface up and assigns it an IPv4 address + /24 mask,
-    // equivalent to:
-    //   ip addr add <local_ip>/24 dev <dev_name>
-    //   ip link set <dev_name> up
-    // Shells out to `ip` deliberately -- reimplementing netlink route
-    // configuration is out of scope for this project.
-    bool configure(const std::string& local_ip);
+  // Brings the interface up and assigns it an IPv4 address + /24 mask,
+  // equivalent to:
+  //   ip addr add <local_ip>/24 dev <dev_name>
+  //   ip link set <dev_name> up
+  bool configure(const std::string &local_ip);
 
-    // poll()-based wait so the capture thread can notice shutdown requests
-    // instead of blocking forever inside read().
-    bool waitReadable(int timeout_ms) override;
+  // poll()-based wait so the capture thread can notice shutdown requests
+  // instead of blocking forever inside read().
+  bool waitReadable(int timeout_ms) override;
 
-    // Read/write one raw IP packet (IPacketIO interface).
-    ssize_t readPacket(uint8_t* buf, size_t cap) override;
-    ssize_t writePacket(const uint8_t* buf, size_t len) override;
+  // Read/write one raw IP packet (IPacketIO interface).
+  ssize_t readPacket(uint8_t *buf, size_t cap) override;
+  ssize_t writePacket(const uint8_t *buf, size_t len) override;
 
-    int fd() const { return fd_; }
-    const std::string& name() const { return dev_name_; }
+  int fd() const { return fd_; }
+  const std::string &name() const { return dev_name_; }
 
-    void close();
+  void close();
 
 private:
-    int fd_ = -1;
-    std::string dev_name_;
+  int fd_ = -1;
+  std::string dev_name_;
 };
 
 } // namespace chaos

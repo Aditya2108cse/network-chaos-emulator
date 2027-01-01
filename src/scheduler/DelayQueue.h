@@ -1,10 +1,10 @@
 #pragma once
 #include "../net/Packet.h"
+#include <condition_variable>
+#include <mutex>
+#include <optional>
 #include <queue>
 #include <vector>
-#include <mutex>
-#include <condition_variable>
-#include <optional>
 
 namespace chaos {
 
@@ -19,33 +19,36 @@ namespace chaos {
 // i.e. out of original order, exactly like real network reordering.
 class DelayQueue {
 public:
-    // Adds a packet to the queue; wakes up any thread blocked in pop().
-    void push(Packet packet);
+  // Adds a packet to the queue; wakes up any thread blocked in pop().
+  bool push(Packet packet);
+  explicit DelayQueue(size_t count = 4096, size_t bytes = 8388608)
+      : limit_(count), budget_(bytes) {}
 
-    // Blocks until the earliest-due packet's release time has arrived,
-    // then returns it. Returns std::nullopt if stop() was called while
-    // waiting (used for clean shutdown).
-    std::optional<Packet> pop();
+  // Blocks until the earliest-due packet's release time has arrived,
+  // then returns it. Returns std::nullopt if stop() was called while
+  // waiting (used for clean shutdown).
+  std::optional<Packet> pop();
 
-    // Unblocks any waiting pop() calls and causes them to return nullopt.
-    void stop();
+  // Unblocks any waiting pop() calls and causes them to return nullopt.
+  void stop();
 
-    size_t size() const;
+  size_t size() const;
 
 private:
-    struct Compare {
-        // std::priority_queue is a max-heap by default; flipping the
-        // comparison here gives us a min-heap ordered by release_at,
-        // i.e. the *earliest* release time is always at the top.
-        bool operator()(const Packet& a, const Packet& b) const {
-            return a.release_at > b.release_at;
-        }
-    };
+  struct Compare {
+    // std::priority_queue is a max-heap by default; flipping the
+    // comparison here gives us a min-heap ordered by release_at,
+    // i.e. the *earliest* release time is always at the top.
+    bool operator()(const Packet &a, const Packet &b) const {
+      return a.release_at > b.release_at;
+    }
+  };
 
-    mutable std::mutex mutex_;
-    std::condition_variable cv_;
-    std::priority_queue<Packet, std::vector<Packet>, Compare> heap_;
-    bool stopped_ = false;
+  mutable std::mutex mutex_;
+  std::condition_variable cv_;
+  std::priority_queue<Packet, std::vector<Packet>, Compare> heap_;
+  size_t limit_, budget_, used_ = 0;
+  bool stopped_ = false;
 };
 
 } // namespace chaos

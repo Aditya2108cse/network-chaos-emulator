@@ -11,18 +11,19 @@ namespace chaos {
 // timeout logic tolerate 100ms +/- 20ms of latency).
 class GaussianJitterModel : public IDelayModel {
 public:
-    // base_delay_us: mean delay in microseconds.
-    // jitter_stddev_us: standard deviation of the jitter added on top.
-    GaussianJitterModel(long base_delay_us, double jitter_stddev_us,
-                         unsigned seed = std::random_device{}());
+  // base_delay_us: mean delay in microseconds.
+  // jitter_stddev_us: standard deviation of the jitter added on top.
+  GaussianJitterModel(long base_delay_us, double jitter_stddev_us,
+                      unsigned seed = std::random_device{}());
 
-    long nextDelayMicros() override;
-    const char* name() const override { return "gaussian-jitter"; }
+  long nextDelayMicros() override;
+  const char *name() const override { return "gaussian-jitter"; }
 
 private:
-    long base_delay_us_;
-    std::mt19937 rng_;
-    std::normal_distribution<double> jitter_dist_;
+  long base_delay_us_;
+  std::mt19937 rng_;
+  double sigma_;
+  std::normal_distribution<double> jitter_dist_;
 };
 
 // Correlated jitter via an AR(1) (first-order autoregressive) process:
@@ -36,20 +37,21 @@ private:
 // this millisecond is a strong predictor of delay next millisecond.
 class CorrelatedJitterModel : public IDelayModel {
 public:
-    // alpha in [0,1): 0 = behaves like independent Gaussian jitter,
-    // closer to 1 = slower-changing, more "drifting" delay.
-    CorrelatedJitterModel(long base_delay_us, double jitter_stddev_us, double alpha,
-                          unsigned seed = std::random_device{}());
+  // alpha in [0,1): 0 = behaves like independent Gaussian jitter,
+  // closer to 1 = slower-changing, more "drifting" delay.
+  CorrelatedJitterModel(long base_delay_us, double jitter_stddev_us,
+                        double alpha, unsigned seed = std::random_device{}());
 
-    long nextDelayMicros() override;
-    const char* name() const override { return "correlated-jitter"; }
+  long nextDelayMicros() override;
+  const char *name() const override { return "correlated-jitter"; }
 
 private:
-    long base_delay_us_;
-    double alpha_;
-    double prev_jitter_ = 0.0;
-    std::mt19937 rng_;
-    std::normal_distribution<double> noise_dist_;
+  long base_delay_us_;
+  double alpha_;
+  double prev_jitter_ = 0.0;
+  std::mt19937 rng_;
+  double sigma_;
+  std::normal_distribution<double> noise_dist_;
 };
 
 } // namespace chaos
