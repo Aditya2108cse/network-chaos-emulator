@@ -52,8 +52,7 @@ public:
     // hands-on example of the endianness concept from computer architecture.
     static std::optional<FlowKey> parseFlowKey(const uint8_t* data, size_t len);
 
-    // True if the raw packet matches the filter. Non-IPv4 packets only
-    // match ProtocolFilter::All.
+    // Validate IPv4 or a base IPv6 header before matching the protocol.
     static bool matchesProtocol(ProtocolFilter f, const uint8_t* data, size_t len);
 
     // Returns the IHL-derived header length in bytes, or 0 if the buffer
@@ -61,11 +60,6 @@ public:
     static size_t ipHeaderLength(const uint8_t* data, size_t len);
 
     // Recomputes and patches in the IPv4 header checksum in-place.
-    // Necessary because on a real NIC this is normally done by hardware
-    // checksum offload; since we mutate packets in software (e.g. bit
-    // flips for corruption injection, or just because TUN delivers
-    // packets without it), we must redo the kernel/hardware's job by hand
-    // or the receiving stack will silently discard the packet.
     static void fixIpChecksum(uint8_t* data, size_t len);
 
     // Generic one's-complement checksum over a buffer (RFC 1071), the

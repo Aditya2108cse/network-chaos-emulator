@@ -18,4 +18,4 @@ Three million simulated legs in 0.24 wall seconds, 96% CPU, 3968 KiB maximum RSS
 
 Follow-up after adding ICMP correlation and the shared link models, same settings. The engine paired five ICMP requests and replies, reporting 20.685 ms mean RTT alongside 10.667 ms mean residence across all 757 packets. Ping reported 20.761 ms through TUN and 20.211 ms through NetEm. Both HTTP probes returned 200. Receiver rates were 5.12 and 5.13 Mbps respectively. The TUN chaos phase used 1.159% CPU and 4.375 MiB ending RSS.
 
-The optional queue lab passed five loopback pings through ten NFQUEUE accept verdicts. Mean ping RTT was 21.480 ms, mean residence 10.478 ms. Only the ICMP accept path was exercised with the kernel queue.
+The optional queue lab passed five loopback pings through ten NFQUEUE accept verdicts. Mean ping RTT was 21.480 ms, mean residence 10.478 ms. A separate IPv6 run used --duration 12 --partition true --protocol icmp and a loopback-only ip6 output rule for ipv6-icmp on queue 0. Two pings to ::1 per phase gave 2 of 2 replies in baseline, 0 of 2 during partition and 2 of 2 in recovery. The engine counted two model drops.

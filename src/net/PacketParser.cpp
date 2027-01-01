@@ -71,7 +71,7 @@ size_t PacketParser::ipHeaderLength(const uint8_t *data, size_t len) {
     return 0; // shorter than a minimal IPv4 header
   uint8_t version = (data[0] >> 4) & 0x0F;
   if (version != 4)
-    return 0;                   // IPv6 handling omitted for this milestone
+    return 0;                   // IPv4 IHL only
   uint8_t ihl = data[0] & 0x0F; // header length in 32-bit words
   size_t hdr_len = static_cast<size_t>(ihl) * 4;
   if (hdr_len < 20 || hdr_len > len)
