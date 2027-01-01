@@ -29,11 +29,39 @@ A responsive React + TypeScript dashboard for the local **NetChaos** simulation 
    ```sh
    cd frontend
    cp .env.example .env   # optional; defaults to http://127.0.0.1:8000
-   npm install
+   npm ci
    npm run dev
    ```
 
    Open <http://localhost:5173>.
+
+## WSL troubleshooting: Windows npm / UNC paths
+
+Run these checks inside Ubuntu, not PowerShell:
+
+```sh
+which node
+which npm
+node -p "process.platform"
+```
+
+The platform must be `linux`, and the tools must be native Linux executables (not under `/mnt/c`). Install Node.js 22 inside WSL with a supported version manager such as [nvm](https://github.com/nvm-sh/nvm) if necessary. [Microsoft's WSL Node.js guide](https://learn.microsoft.com/en-us/windows/dev-environment/javascript/nodejs-on-wsl) explains version-manager setup. With nvm installed and loaded, run:
+
+```sh
+nvm install 22
+nvm use 22
+nvm alias default 22
+```
+
+If an earlier Windows npm install failed, remove only the generated `node_modules` directory from the frontend folder after closing other npm processes, then reinstall:
+
+```sh
+cd ~/netchaos-ui/frontend # adapt to your clone location
+rm -rf -- node_modules
+npm ci && npm run dev
+```
+
+Keep the Windows Node installation if needed for Windows projects. Do not mix Windows and Linux npm installations in the same checkout.
 
 ## Environment Variables
 

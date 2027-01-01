@@ -1,6 +1,6 @@
 # NetChaos
 
-NetChaos runs seeded network resilience experiments using the original C++17 statistical engine. The local FastAPI service manages rootless simulations and saved reports. Authorized Linux lab operators can separately test real traffic through TUN or an optional NFQUEUE adapter. No frontend is bundled.
+NetChaos runs seeded network resilience experiments using the original C++17 statistical engine. The local FastAPI service manages rootless simulations and saved reports. Authorized Linux lab operators can separately test real traffic through TUN or an optional NFQUEUE adapter. The React + TypeScript dashboard in `frontend/` provides experiment controls, real-time simulation charts, profiles, comparisons and report exports.
 
 ## Build and verify
 
@@ -29,6 +29,28 @@ build/chaos_emulator --duration 3 --latency-ms 10 --jitter-ms 0 --loss-p 0 --see
 ```
 
 Use an ordinary user account. Keep the API on loopback with one worker per database. No authentication or public deployment is provided. Open [Swagger UI](http://127.0.0.1:8000/docs). See [the contract](docs/API.md), [frontend handoff](docs/HANDOFF.md), [architecture](docs/ARCHITECTURE.md) and [status](PROJECT_STATUS.md).
+
+## Run the dashboard locally (two terminals)
+
+Use native Linux Node.js 22 and npm inside the **same WSL distribution** as the repository. Verify `node -p "process.platform"` returns `linux`; Windows Node/npm on WSL files can fail with UNC path and esbuild errors. See [frontend setup and troubleshooting](frontend/README.md).
+
+After building the C++ engine and installing Python dependencies above, start the backend in terminal 1 from the repository root:
+
+```sh
+NETCHAOS_ORIGIN=http://localhost:5173 .venv/bin/uvicorn backend.app:app --host 127.0.0.1 --port 8000 --workers 1
+```
+
+In terminal 2, from the repository root:
+
+```sh
+cd frontend
+npm ci
+npm run dev
+```
+
+Visit [the dashboard](http://localhost:5173). The browser runs rootless simulations only; live TUN/NFQUEUE experiments remain isolated CLI tools. Offline demo fixtures are clearly labeled; they are not live measurements.
+
+Verify frontend changes with `npm run typecheck`, `npm run lint`, `npm test` and `npm run build` from `frontend/`.
 
 ## Authorized isolated labs
 
