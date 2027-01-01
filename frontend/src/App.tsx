@@ -9,6 +9,7 @@ import { useTheme } from './hooks/useTheme'
 import { useToast } from './hooks/useToast'
 import { ApiError, describeApiError, NetChaosClient } from './lib/api'
 import { DEFAULT_CONFIG } from './lib/config'
+import { PUBLIC_DEMO } from './lib/storage'
 import { DEMO_EXPERIMENTS, DEMO_PROFILES } from './lib/fixtures'
 import { BuilderPage } from './pages/BuilderPage'
 import { ComparePage } from './pages/ComparePage'
@@ -118,7 +119,7 @@ export function App() {
    */
   const handleCreateExperiment = async (config: Config, startImmediately: boolean) => {
     if (settings.demoMode) {
-      pushToast('warning', 'Demo mode is read-only', 'Disable Demo Mode in Settings to run live simulations.')
+      pushToast('warning', 'Demo mode is read-only', PUBLIC_DEMO ? 'Run NetChaos locally to launch live simulations.' : 'Disable Demo Mode in Settings to run live simulations.')
       return
     }
     setBusy(true)
@@ -179,7 +180,7 @@ export function App() {
 
   const handleSaveProfile = async (name: string, config: Config) => {
     if (settings.demoMode) {
-      pushToast('warning', 'Demo mode is read-only', 'Disable Demo Mode to save profiles to SQLite.')
+      pushToast('warning', 'Demo mode is read-only', PUBLIC_DEMO ? 'Run NetChaos locally to save profiles.' : 'Disable Demo Mode to save profiles to SQLite.')
       return
     }
     const saved = await client.saveProfile(name, config)

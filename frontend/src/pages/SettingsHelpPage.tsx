@@ -11,7 +11,7 @@ import {
   Terminal,
 } from 'lucide-react'
 import { describeApiError, isLoopbackUrl, NetChaosClient } from '../lib/api'
-import { DEFAULT_API_BASE_URL, type AppSettings, type ThemeMode } from '../lib/storage'
+import { DEFAULT_API_BASE_URL, PUBLIC_DEMO, type AppSettings, type ThemeMode } from '../lib/storage'
 import { Badge } from '../components/ui/Badge'
 import { Button } from '../components/ui/Button'
 import { Card, CardHeader } from '../components/ui/Card'
@@ -69,6 +69,17 @@ export function SettingsHelpPage({
   return (
     <div className="space-y-5">
       {/* Connection & Mode */}
+      {PUBLIC_DEMO ? (
+        <Card>
+          <CardHeader title="Public Demo" subtitle="Explore the dashboard with recorded sample experiments." />
+          <div className="space-y-3 p-5 text-xs leading-relaxed text-[var(--text-secondary)]">
+            <Badge tone="amber">READ-ONLY DEMO</Badge>
+            <p>This hosted version uses offline fixtures, not live measurements. It never connects to a network emulator or a visitor's local API.</p>
+            <p>To run new experiments, save profiles, or generate server reports, clone the repository and follow the local setup instructions.</p>
+            <a href="https://github.com/Aditya2108cse/network-chaos-emulator/tree/feature/frontend" target="_blank" rel="noreferrer" className="font-medium text-[var(--accent-cyan)] underline">Open project and local setup instructions</a>
+          </div>
+        </Card>
+      ) : (
       <Card>
         <CardHeader
           title="Backend Connection"
@@ -167,6 +178,7 @@ export function SettingsHelpPage({
           </div>
         </div>
       </Card>
+      )}
 
       {/* Appearance & Accessibility */}
       <Card>

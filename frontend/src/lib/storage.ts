@@ -6,6 +6,8 @@ export interface AppSettings {
   compactTables: boolean
 }
 
+export const PUBLIC_DEMO = import.meta.env.VITE_PUBLIC_DEMO === 'true'
+
 export const DEFAULT_API_BASE_URL = (
   import.meta.env.VITE_API_BASE_URL as string | undefined
 )?.replace(/\/+$/, '') || 'http://127.0.0.1:8000'
@@ -16,7 +18,7 @@ const THEME_KEY = 'netchaos.theme.v1'
 export function loadSettings(): AppSettings {
   const defaults: AppSettings = {
     apiBaseUrl: DEFAULT_API_BASE_URL,
-    demoMode: false,
+    demoMode: PUBLIC_DEMO,
     compactTables: false,
   }
   try {
@@ -28,7 +30,7 @@ export function loadSettings(): AppSettings {
         typeof parsed.apiBaseUrl === 'string' && parsed.apiBaseUrl.trim()
           ? parsed.apiBaseUrl.trim().replace(/\/+$/, '')
           : defaults.apiBaseUrl,
-      demoMode: typeof parsed.demoMode === 'boolean' ? parsed.demoMode : false,
+      demoMode: PUBLIC_DEMO || parsed.demoMode === true,
       compactTables: typeof parsed.compactTables === 'boolean' ? parsed.compactTables : false,
     }
   } catch {

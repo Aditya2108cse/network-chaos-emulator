@@ -18,7 +18,7 @@ import {
   FlaskConical,
 } from 'lucide-react'
 import type { RouteName } from '../../hooks/useHashRoute'
-import type { ThemeMode } from '../../lib/storage'
+import { PUBLIC_DEMO, type ThemeMode } from '../../lib/storage'
 import type { Experiment } from '../../types/api'
 import { Badge } from '../ui/Badge'
 
@@ -105,19 +105,7 @@ export function AppShell({
       {/* Desktop Sidebar */}
       <aside className="hidden lg:flex lg:w-64 lg:shrink-0 lg:flex-col border-r border-[var(--border-subtle)] bg-[var(--bg-canvas-elev)]/95 backdrop-blur-sm sticky top-0 h-screen">
         <div className="flex items-center gap-3 border-b border-[var(--border-subtle)] px-5 h-16">
-          <div className="flex h-9 w-9 items-center justify-center rounded-xl border border-[var(--accent-cyan-border)] bg-[var(--accent-cyan-soft)]">
-            <svg viewBox="0 0 24 24" className="h-5 w-5" fill="none">
-              <path
-                d="M3 12h4l2.5-6 5 12 2.5-6h4"
-                stroke="var(--accent-cyan)"
-                strokeWidth="2.2"
-                strokeLinecap="round"
-                strokeLinejoin="round"
-              />
-              <circle cx="3" cy="12" r="1.8" fill="var(--accent-teal)" />
-              <circle cx="21" cy="12" r="1.8" fill="var(--accent-purple)" />
-            </svg>
-          </div>
+          <img src={`${import.meta.env.BASE_URL}netchaos-logo.svg`} alt="" width={40} height={40} className="h-10 w-10 shrink-0 rounded-xl" />
           <div className="min-w-0">
             <div className="text-sm font-bold tracking-tight text-[var(--text-primary)]">
               NetChaos
@@ -148,8 +136,8 @@ export function AppShell({
                 </Badge>
               )}
             </div>
-            <div className="mt-1.5 truncate font-mono text-[10px] text-[var(--text-muted)]" title={apiBaseUrl}>
-              {apiBaseUrl}
+            <div className="mt-1.5 truncate font-mono text-[10px] text-[var(--text-muted)]" title={PUBLIC_DEMO ? 'Public read-only demo' : apiBaseUrl}>
+              {PUBLIC_DEMO ? 'Public demo · no API' : apiBaseUrl}
             </div>
           </div>
           <div className="text-[10px] leading-relaxed text-[var(--text-muted)] px-1">
@@ -177,7 +165,10 @@ export function AppShell({
               onClick={(e) => e.stopPropagation()}
             >
               <div className="flex items-center justify-between border-b border-[var(--border-subtle)] px-5 h-16">
-                <span className="text-sm font-bold text-[var(--text-primary)]">NetChaos</span>
+                <div className="flex items-center gap-2">
+                  <img src={`${import.meta.env.BASE_URL}netchaos-logo.svg`} alt="" width={36} height={36} className="h-9 w-9 rounded-xl" />
+                  <span className="text-sm font-bold text-[var(--text-primary)]">NetChaos</span>
+                </div>
                 <button
                   type="button"
                   aria-label="Close navigation menu"
@@ -206,6 +197,7 @@ export function AppShell({
             >
               <Menu className="h-5 w-5" />
             </button>
+            <img src={`${import.meta.env.BASE_URL}netchaos-logo.svg`} alt="NetChaos" width={30} height={30} className="h-[30px] w-[30px] shrink-0 rounded-lg lg:hidden" />
             <div className="min-w-0">
               <h1 className="truncate text-base font-semibold tracking-tight text-[var(--text-primary)]">
                 {currentNav.label}
@@ -274,7 +266,7 @@ export function AppShell({
               onClick={() => onNavigate('settings')}
               className="underline font-semibold text-[var(--text-primary)] hover:text-[var(--accent-cyan)] cursor-pointer"
             >
-              Switch to live API
+              {PUBLIC_DEMO ? 'About this demo' : 'Switch to live API'}
             </button>
           </div>
         )}

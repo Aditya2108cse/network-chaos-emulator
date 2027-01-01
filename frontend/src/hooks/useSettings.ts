@@ -1,5 +1,5 @@
 import { useCallback, useState } from 'react'
-import { loadSettings, saveSettings, type AppSettings } from '../lib/storage'
+import { loadSettings, saveSettings, PUBLIC_DEMO, type AppSettings } from '../lib/storage'
 
 export function useSettings() {
   const [settings, setSettingsState] = useState<AppSettings>(() => loadSettings())
@@ -9,6 +9,7 @@ export function useSettings() {
       const next: AppSettings = {
         ...prev,
         ...patch,
+        demoMode: PUBLIC_DEMO || (patch.demoMode ?? prev.demoMode),
         apiBaseUrl: (patch.apiBaseUrl ?? prev.apiBaseUrl).trim().replace(/\/+$/, ''),
       }
       saveSettings(next)

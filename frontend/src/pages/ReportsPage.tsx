@@ -51,7 +51,7 @@ export function ReportsPage({ client, experiments, demoMode, onToast }: ReportsP
         triggerBlobDownload(blob, `netchaos-demo-fixture-${selected.id}.${fmt}`)
         onToast('info', `Downloaded demo ${fmt.toUpperCase()}`, 'Offline fixture data only.')
       } else {
-        onToast('warning', 'Live backend required', `Switch off demo mode to download server-generated ${fmt.toUpperCase()} reports.`)
+        onToast('warning', 'Live backend required', `Use the live local backend to download server-generated ${fmt.toUpperCase()} reports.`)
       }
       return
     }
@@ -76,9 +76,9 @@ export function ReportsPage({ client, experiments, demoMode, onToast }: ReportsP
       if (kind === 'json' || kind === 'txt') {
         setPreviewText(JSON.stringify(selected, null, 2))
       } else if (kind === 'csv') {
-        setPreviewText('Switch to live API to generate server CSV exports.')
+        setPreviewText('Run NetChaos locally to generate server CSV exports.')
       } else {
-        setPreviewText('Switch to live API to inspect live /metrics Prometheus exposition text.')
+        setPreviewText('Run NetChaos locally to inspect live /metrics Prometheus exposition text.')
       }
       return
     }

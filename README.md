@@ -2,6 +2,10 @@
 
 NetChaos runs seeded network resilience experiments using the original C++17 statistical engine. The local FastAPI service manages rootless simulations and saved reports. Authorized Linux lab operators can separately test real traffic through TUN or an optional NFQUEUE adapter. The React + TypeScript dashboard in `frontend/` provides experiment controls, real-time simulation charts, profiles, comparisons and report exports.
 
+## Public dashboard demo
+
+The hosted frontend is a read-only walkthrough of sample experiment records. It does not connect to a public API, run the C++ engine, or manipulate live traffic. For live rootless simulation, follow the local setup below.
+
 ## Build and verify
 
 Use a Linux shell with CMake, a C++17 compiler, Python 3.12 and venv. Tested on Ubuntu 24.04 WSL2. Run from the repository root.
