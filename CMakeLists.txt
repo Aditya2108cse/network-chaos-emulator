@@ -10,8 +10,7 @@ endif()
 
 add_compile_options(-Wall -Wextra -O2)
 
-add_executable(chaos_emulator
-    src/main.cpp
+add_library(core
     src/net/TunInterface.cpp
     src/net/PacketParser.cpp
     src/chaos/LossModel.cpp
@@ -20,13 +19,25 @@ add_executable(chaos_emulator
     src/scheduler/DelayQueue.cpp
     src/metrics/MetricsCollector.cpp
     src/metrics/SystemMonitor.cpp
-    src/report/ReportGenerator.cpp
     src/engine/ChaosEngine.cpp
+    src/report/ReportGenerator.cpp
 )
 
-target_include_directories(chaos_emulator PRIVATE src)
-target_link_libraries(chaos_emulator PRIVATE pthread)
-
-# Optional: unit tests (requires GoogleTest/Catch2, added in a later milestone)
-# enable_testing()
-# add_subdirectory(tests)
+target_include_directories(core PUBLIC src)
+target_link_libraries(core PUBLIC pthread)
+file(GLOB PY_HEADERS "${CMAKE_SOURCE_DIR}/.venv/lib/python*/site-packages/nlohmann_json/include")
+find_path(JSON_INCLUDE nlohmann/json.hpp HINTS ${PY_HEADERS} REQUIRED)
+add_executable(chaos_emulator src/main.cpp)
+target_include_directories(chaos_emulator PRIVATE ${JSON_INCLUDE})
+target_link_libraries(chaos_emulator PRIVATE core)
+enable_testing()
+add_executable(test_models src/tests/test_models.cpp)
+target_link_libraries(test_models PRIVATE core)
+add_test(NAME models COMMAND test_models)
+add_test(NAME config COMMAND chaos_emulator --validate --config ${CMAKE_SOURCE_DIR}/config/profile.json)
+add_test(NAME invalid COMMAND chaos_emulator --validate --loss-p 101)
+set_tests_properties(invalid PROPERTIES WILL_FAIL TRUE)
+add_executable(test_engine src/tests/test_engine.cpp)
+target_compile_options(test_engine PRIVATE -UNDEBUG)
+target_link_libraries(test_engine PRIVATE core)
+add_test(NAME engine COMMAND test_engine)
