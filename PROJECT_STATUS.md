@@ -30,6 +30,17 @@ Deployment verification (2027-01-02):
 - GitHub Actions frontend and rootless jobs passed on the deployed frontend changes; public-demo settings tests were added.
 - The build reported five npm audit vulnerabilities (one moderate, two high, two critical) and a bundle-size warning. Review advisories and upgrade dependencies separately; the public build does not expose the local API.
 
+## Laptop-connected monitoring
+
+- Added an opt-in local dashboard launcher, read-only Linux/WSL interface counter polling and
+  distinct measured throughput, drop and error metrics.
+- Added the optional CLI-only rolling ICMP probe (loopback or detected local default gateway),
+  with stale/unavailable readings instead of invented values.
+- Local verification: 5 laptop-monitor unit/API tests passed; a real ephemeral Uvicorn/HTTP check measured an increasing Linux loopback byte counter and rejected the public website Origin with 403. The ICMP parser and rolling summaries were tested with deterministic mocks; Linux ping and the user's Windows/WSL gateway were not available in this execution environment.
+- The public dashboard presents local setup and a user-clicked localhost link only; Vercel's
+  public-demo CSP and local-only API restrictions remain in place. No privileged operations,
+  arbitrary destinations or public-to-laptop tunnel are exposed.
+
 ## Limits and pending coverage
 
 - The local service has one active worker, one trusted browser origin and no authentication. Keep it on loopback. History retains final phase summaries, not a time series. SQLite file retention is operator-managed.

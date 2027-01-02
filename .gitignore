@@ -23,3 +23,5 @@ frontend/dist/
 frontend/coverage/
 frontend/.env
 frontend/*.tsbuildinfo
+
+.netchaos/

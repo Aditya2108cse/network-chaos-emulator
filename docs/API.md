@@ -78,3 +78,36 @@ type Experiment = {
 Config is the expanded object above, also available under components.schemas.Config in OpenAPI. Created is UTC in YYYY-MM-DD HH:mm:ss. Top-level status controls lifecycle. Nested status describes the latest worker sample and can remain running when paused or interrupted.
 
 Metrics accumulate within each phase. Sent counts original legs in both directions and matched counts eligible legs. Received includes copies and corrupted arrivals. Sent plus duplicates equals received plus dropped plus in_flight. Overflow is a subset of dropped. Loss is 100 × dropped / sent, zero when empty. Corrupted counts payload changes. Reordered counts original arrivals behind an already received newer sequence in that direction. Processing is mean residence of arrived packets. RTT averages completed original echoes and is null without a pair. Throughput divides received bits by simulated phase time, including deliveries drained at phase end. Prometheus exposes experiment counts by status and current phase samples such as `netchaos_simulation_sent{phase="recovery"} 200`, preferring an active row with results, otherwise the highest ID with results.
+
+## Local laptop telemetry (read-only)
+
+`GET /local/telemetry` returns real Linux kernel interface counters, not simulated engine statistics.
+The peer and HTTP Host must be loopback, and the request must have the exact configured
+local HTTP `NETCHAOS_ORIGIN` (normally `http://localhost:5173`). Public origins,
+missing Origin and non-loopback peers/hosts receive 403. Responses use `Cache-Control: no-store`.
+Do not expose this endpoint or the unauthenticated service outside loopback.
+
+```ts
+type CounterSet = { bytes: number, packets: number, errors: number, drops: number }
+type LaptopTelemetry = {
+  source: "linux_kernel",
+  environment: "linux" | "wsl",
+  sample_time: number, // monotonic seconds for rate deltas
+  measured_at: number, // Unix epoch seconds
+  interfaces: { name: string, rx: CounterSet, tx: CounterSet }[],
+  probe: null | {
+    target: "loopback" | "gateway", measured_at: number,
+    sent: number, received: number, loss_pct: number, rtt_ms: number | null
+  }
+}
+```
+
+The browser polls about once per second and calculates Mbps from byte-counter deltas and
+elapsed monotonic time. Missing baselines, counter resets or long gaps yield unavailable rates,
+not fabricated zeros. Kernel drops/errors are interface counters, not end-to-end loss. WSL
+reports its Linux network namespace. No IP addresses or packet payloads are returned.
+The optional CLI `scripts/laptop_probe.py` invokes the Linux ping executable locally, at most
+once per second, against loopback or the detected IPv4 default gateway only. It writes a
+private rolling summary of up to 20 probes; the API reads it only while fresh (8 seconds).
+The API does not start pings or privileged adapters. A missing ICMP reply is not proof of
+packet-forwarding loss. RTT is the mean of successful replies and null with no replies.

@@ -87,7 +87,17 @@ In a local build, you can also override the API URL at runtime from **Settings &
 - **History** — Paginated experiment list with status filters, search, row controls, replay, and two-row comparison selection.
 - **Phase Comparison** — Side-by-side metrics from `GET /compare?left=A&right=B` with client-computed deltas preserving `null` values, grouped charts, and configuration diff table.
 - **Report Export** — Download & preview `JSON`, `CSV`, `TXT`, and `PDF` reports plus read-only `/metrics` Prometheus scrape inspection.
-- **Settings & Help** — Loopback URL config, exact-origin diagnostics, theme toggle, compact density toggle, offline Demo Fixtures mode (`docs/examples/*.json` clearly labeled as demo data), concept guide, and keyboard shortcuts (`Alt+1`–`Alt+8`).
+- **Settings & Help** — Loopback URL config, exact-origin diagnostics, theme toggle, compact density toggle, offline Demo Fixtures mode (`docs/examples/*.json` clearly labeled as demo data), concept guide, and keyboard shortcuts (`Alt+1`–`Alt+9`).
+
+## Laptop Monitor
+
+The ninth view (Alt+9) is distinct from seeded simulation telemetry. The public build shows
+a **Connect Laptop** setup page and a user-clicked localhost link; it makes no laptop API
+requests. In the local frontend, the view polls the loopback `GET /local/telemetry` endpoint
+for real kernel counters, derives Mbps from monotonic sampled deltas, plots the most recent
+60 samples, and shows an optional local CLI ICMP summary. No fake readings appear when
+offline, on the first rate sample, or after a counter reset. See the
+[local setup and probe instructions](../README.md#connect-laptop-real-time-measured-network).
 
 ## Scripts
 

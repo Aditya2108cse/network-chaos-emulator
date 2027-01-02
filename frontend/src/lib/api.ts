@@ -7,6 +7,7 @@ import type {
   ValidationIssue,
 } from '../types/api'
 import { sanitizeConfig } from './config'
+import type { LaptopTelemetry } from './laptop'
 
 export class ApiError extends Error {
   readonly status: number
@@ -117,6 +118,13 @@ export class NetChaosClient {
       return (await response.json()) as T
     }
     return (await response.text()) as T
+  }
+
+  getLaptopTelemetry(signal?: AbortSignal): Promise<LaptopTelemetry> {
+    if (!isLoopbackUrl(this.baseUrl)) {
+      return Promise.reject(new Error('Laptop telemetry requires a loopback API URL.'))
+    }
+    return this.request<LaptopTelemetry>('/local/telemetry', { signal, cache: 'no-store' })
   }
 
   listExperiments(limit = 25, offset = 0): Promise<Experiment[]> {
