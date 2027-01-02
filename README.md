@@ -4,11 +4,72 @@
 
 NetChaos runs seeded network resilience experiments using the original C++17 statistical engine. The local FastAPI service manages rootless simulations and saved reports. Authorized Linux lab operators can separately test real traffic through TUN or an optional NFQUEUE adapter. The React + TypeScript dashboard in `frontend/` provides experiment controls, real-time simulation charts, profiles, comparisons and report exports.
 
-## Public dashboard demo
+## Quick links
 
-**[Open the live NetChaos dashboard](https://network-chaos-emulator.vercel.app)**
+| Resource | Link |
+|---|---|
+| Public website (read-only simulation demo) | [Open NetChaos](https://network-chaos-emulator.vercel.app) |
+| Connect Laptop setup | [Public setup page](https://network-chaos-emulator.vercel.app/#/laptop) |
+| GitHub source / issues / CI | [Repository](https://github.com/Aditya2108cse/network-chaos-emulator) · [Issues](https://github.com/Aditya2108cse/network-chaos-emulator/issues) · [Actions](https://github.com/Aditya2108cse/network-chaos-emulator/actions) |
+| Local dashboard / laptop monitor | [Dashboard](http://localhost:5173) · [Laptop Monitor](http://localhost:5173/#/laptop) |
+| Local experiment tools | [Builder](http://localhost:5173/#/builder) · [Live Monitor](http://localhost:5173/#/live) · [Profiles](http://localhost:5173/#/profiles) · [History](http://localhost:5173/#/history) · [Compare](http://localhost:5173/#/compare) · [Reports](http://localhost:5173/#/reports) · [Settings](http://localhost:5173/#/settings) |
+| Local backend | [Swagger API](http://127.0.0.1:8000/docs) · [ReDoc](http://127.0.0.1:8000/redoc) · [OpenAPI JSON](http://127.0.0.1:8000/openapi.json) · [Prometheus metrics](http://127.0.0.1:8000/metrics) |
+| Documentation | [API](docs/API.md) · [Architecture](docs/ARCHITECTURE.md) · [Benchmarks](docs/BENCHMARKS.md) · [Status and test results](PROJECT_STATUS.md) · [Frontend](frontend/README.md) · [Handoff](docs/HANDOFF.md) · [Example profile](config/profile.json) |
+| Terminal tools | [Launcher](scripts/netchaos.sh) · [CLI implementation](scripts/netchaos_cli.py) · [Local probe](scripts/laptop_probe.py) · [CLI tests](tests/test_terminal_cli.py) |
 
-The hosted frontend is a read-only walkthrough of sample experiment records. It does not connect to a public API, run the C++ engine, or manipulate live traffic. For live rootless simulation, follow the local setup below.
+Local links only work when the relevant services are running on your computer. The
+hosted frontend is a read-only walkthrough of sample experiment records. It does
+not connect to a public API, run the C++ engine, or manipulate live traffic.
+
+## Choose your running mode
+
+| Mode | What it does | Requirements |
+|---|---|---|
+| Public website | Explore clearly labelled offline fixtures | Web browser |
+| Terminal monitor | Read actual interface throughput, packet drops and errors | Linux/WSL, Python 3.10+ |
+| Terminal simulation / testing | Run original C++17 engine and deterministic tests | Linux/WSL, Python, built C++ engine |
+| Local dashboard | Real laptop counter charts plus separate seeded C++ simulations | Local FastAPI + React, C++ build for simulations |
+| Isolated lab CLI | Test real TUN/optional NFQUEUE traffic only in disposable namespaces | Authorized Linux lab, namespace support |
+
+## Windows / WSL: get or update the project
+
+Open Windows PowerShell and enter Ubuntu:
+
+```powershell
+wsl -d Ubuntu-24.04
+```
+
+Run the remaining commands **inside Ubuntu**, not PowerShell. If you already cloned the
+project, change to your actual checkout. For example:
+
+```sh
+cd ~/netchaos-ui
+# OR: cd ~/network-chaos-emulator/network-chaos-emulator
+git rev-parse --show-toplevel
+git status --short
+git switch main
+git pull --ff-only origin main
+```
+
+If you have local uncommitted changes, commit or stash them yourself before switching
+branches. Do not use a force reset. If this is a fresh installation, clone into an unused
+directory instead:
+
+```sh
+cd ~
+git clone https://github.com/Aditya2108cse/network-chaos-emulator.git netchaos-ui
+cd netchaos-ui
+```
+
+Install Ubuntu build dependencies once:
+
+```sh
+sudo apt update
+sudo apt install -y build-essential cmake python3 python3-venv iputils-ping
+```
+
+The terminal counter monitor can run immediately with Python; the simulation and
+web backend require the build steps below.
 
 ## Build and verify
 
@@ -30,6 +91,72 @@ An engine-only build can use installed nlohmann/json.hpp or the nlohmann_json wh
 build/chaos_emulator --duration 3 --latency-ms 10 --jitter-ms 0 --loss-p 0 --seed 42
 ```
 
+## Terminal version: no browser or Node required
+
+Run everything from the repository root inside Ubuntu or WSL. Start with:
+
+```sh
+bash scripts/netchaos.sh
+bash scripts/netchaos.sh doctor
+```
+
+The terminal launcher uses the standard Python library. Install the engine
+dependencies and build it using the previous section for simulation and tests.
+It does not need Uvicorn, npm, a running API or sudo.
+
+### 1. Real-time laptop monitoring
+
+```sh
+bash scripts/netchaos.sh monitor
+# Ten samples, one per second:
+bash scripts/netchaos.sh monitor --count 10 --interval 1
+# Explicitly choose a Linux interface (lo = loopback):
+bash scripts/netchaos.sh monitor --interface lo --count 10
+# Save machine-readable samples:
+bash scripts/netchaos.sh monitor --count 10 --json > laptop-samples.jsonl
+```
+
+The first sample establishes a baseline; RX/TX Mbps and packet drop/error deltas
+appear from the second valid sample. Missing interfaces or counter resets are
+reported as unavailable, not zero. No synthetic readings or network changes.
+Linux/WSL only sees its own interfaces (WSL virtual interfaces may differ from
+Windows adapters). Ctrl+C stops continuous monitoring. Optional real ICMP RTT and
+unanswered-probe loss appear if you start the [local probe](#connect-laptop-real-time-measured-network)
+in another terminal. Interface drops are not end-to-end loss.
+
+### 2. Run a C++ simulation and save results
+
+```sh
+bash scripts/netchaos.sh simulate --paced
+bash scripts/netchaos.sh simulate --duration 15 --pps 100 --latency-ms 100 --jitter-ms 20 --loss-p 5 --seed 42 --json-out simulation.json
+bash scripts/netchaos.sh simulate --profile config/profile.json
+bash scripts/netchaos.sh simulate --partition
+```
+
+Without a profile the CLI uses a quick 3-second, 100-request/s, 10 ms one-way
+delay, zero jitter/loss, seed 42 test. `--paced` shows phase progress in real time;
+otherwise runs use fast virtual time. Profile settings are preserved unless
+explicitly overridden. Each result prints baseline, chaos and recovery with
+echo RTT, packet residence, loss, throughput, echoes, sent/received/dropped.
+The default deterministic test should produce a 20 ms chaos echo RTT and 10 ms
+residence, with zero RTT in baseline and recovery; these are simulated, not
+laptop measurements. Save a new JSON report with `--json-out` (existing files
+are never overwritten). Use `simulate --help` for options.
+
+### 3. Automated terminal testing
+
+```sh
+bash scripts/netchaos.sh test
+ctest --test-dir build --output-on-failure
+.venv/bin/python -m pytest -q
+```
+
+The terminal test runs two reproducible C++ experiments: fixed-delay acceptance
+and complete partition. It checks phase RTT, packet accounting, echoes, recovery
+and 100% partition loss with unavailable RTT. A nonzero exit code means a check
+failed, so the command can also be used in automation. The lower-level engine
+still accepts `build/chaos_emulator --simulate --config config/profile.json`.
+
 ## Start the local API
 
 ```sh
@@ -38,11 +165,24 @@ build/chaos_emulator --duration 3 --latency-ms 10 --jitter-ms 0 --loss-p 0 --see
 
 Use an ordinary user account. Keep the API on loopback with one worker per database. The API has no authentication and must not be publicly deployed; only the static demo is hosted. Open [Swagger UI](http://127.0.0.1:8000/docs). See [the contract](docs/API.md), [frontend handoff](docs/HANDOFF.md), [architecture](docs/ARCHITECTURE.md) and [status](PROJECT_STATUS.md).
 
-## Run the dashboard locally (two terminals)
+## Run the dashboard locally
 
 Use native Linux Node.js 22 and npm inside the **same WSL distribution** as the repository. Verify `node -p "process.platform"` returns `linux`; Windows Node/npm on WSL files can fail with UNC path and esbuild errors. See [frontend setup and troubleshooting](frontend/README.md).
 
-After building the C++ engine and installing Python dependencies above, start the backend in terminal 1 from the repository root:
+After building the engine and installing Python dependencies above, install
+frontend dependencies once and launch both local services:
+
+```sh
+node -p "process.platform"  # must say linux
+(cd frontend && npm ci)
+bash scripts/start-local.sh
+```
+
+Open [the local dashboard](http://localhost:5173) or [Laptop Monitor](http://localhost:5173/#/laptop).
+Ctrl+C stops the services. See [WSL Node setup](frontend/README.md#wsl-troubleshooting-windows-npm--unc-paths)
+if Node is missing or reports win32.
+
+Alternatively, use two separate terminals. Start the backend in terminal 1 from the repository root:
 
 ```sh
 NETCHAOS_ORIGIN=http://localhost:5173 .venv/bin/uvicorn backend.app:app --host 127.0.0.1 --port 8000 --workers 1
@@ -92,6 +232,18 @@ Loopback measures the local stack; in WSL the gateway may be a virtual gateway. 
 ICMP probes may reflect filtering rather than actual forwarding loss. The browser cannot
 start these probes or real-network impairments, select arbitrary destinations, or expose the
 API. See [API contract](docs/API.md#local-laptop-telemetry-read-only).
+
+## Troubleshooting
+
+| Problem | Fix |
+|---|---|
+| `fatal: not a git repository` | Enter the cloned project folder inside WSL; run `git rev-parse --show-toplevel`. |
+| `scripts/start-local.sh: No such file` | Enter the repository root and pull the latest branch. |
+| `.venv/bin/uvicorn: No such file` | Create the venv and install requirements as above. |
+| UNC path / esbuild / `vite` not recognized | Use native Linux Node 22/npm, not Windows executables; see [frontend setup](frontend/README.md). |
+| C++ engine missing | Run the CMake build above; the real counter monitor can still run without it. |
+| Port 5173 or 8000 busy | Stop the other local development process normally, then restart. |
+| Public website cannot show laptop measurements | Run the local launcher and open the local browser link; the hosted demo intentionally cannot access the API. |
 
 ## Authorized isolated labs
 
