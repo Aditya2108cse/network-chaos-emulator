@@ -10,6 +10,19 @@ A responsive React + TypeScript dashboard for the local **NetChaos** simulation 
 
 The Vercel project uses `frontend/` as its root, Node.js 22, `npm ci`, and `VITE_PUBLIC_DEMO=true npm run build` with output `dist/`. The public build is read-only, defaults to captured sample experiments, disables API connection settings, and sends a Content Security Policy disallowing API/WebSocket connections. The C++17 engine and FastAPI remain local. The original NetChaos icon is shared by the desktop/sidebar, mobile navigation, and browser favicon (`public/netchaos-logo.svg`).
 
+## Quick access
+
+- [Public Connect Laptop page](https://network-chaos-emulator.vercel.app/#/laptop)
+- [Local dashboard](http://localhost:5173) and [Laptop Monitor](http://localhost:5173/#/laptop)
+- [Local Swagger API](http://127.0.0.1:8000/docs) and [Prometheus metrics](http://127.0.0.1:8000/metrics)
+- [Full setup and terminal version](../README.md#terminal-version-no-browser-or-node-required)
+- [GitHub Actions](https://github.com/Aditya2108cse/network-chaos-emulator/actions)
+
+For a one-command local launch, install the prerequisites in the root README, run
+`(cd frontend && npm ci)` and then `bash scripts/start-local.sh` from the
+repository root. The terminal-only monitor, simulation and acceptance tests use
+`bash scripts/netchaos.sh --help` instead, with no frontend or API running.
+
 ## Stack
 
 - **React 18** + **TypeScript (strict)** + **Vite 6**
