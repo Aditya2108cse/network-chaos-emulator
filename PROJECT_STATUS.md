@@ -41,6 +41,17 @@ Deployment verification (2027-01-02):
   public-demo CSP and local-only API restrictions remain in place. No privileged operations,
   arbitrary destinations or public-to-laptop tunnel are exposed.
 
+## Terminal interface
+
+- Added `scripts/netchaos.sh` and a standard-library CLI with doctor, real kernel counter monitoring,
+  seeded C++ simulation, exclusive JSON report export and deterministic fixed-delay and partition tests.
+- The CLI and HTTP API share the read-only telemetry parser and probe freshness validation.
+- Local verification: five new CLI unit tests and five existing laptop/API tests passed; real loopback
+  sampling produced an unavailable first rate and valid subsequent rates. The C++ acceptance integration
+  test was skipped locally because CMake and the compiled engine are unavailable here; GitHub CI builds
+  the engine before running pytest. No actual user laptop or external gateway was tested.
+- Expanded both READMEs with repository links, setup, terminal recipes and WSL troubleshooting.
+
 ## Limits and pending coverage
 
 - The local service has one active worker, one trusted browser origin and no authentication. Keep it on loopback. History retains final phase summaries, not a time series. SQLite file retention is operator-managed.
