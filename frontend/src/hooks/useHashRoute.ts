@@ -9,6 +9,7 @@ export type RouteName =
   | 'compare'
   | 'reports'
   | 'settings'
+  | 'laptop'
 
 export interface ParsedRoute {
   name: RouteName
@@ -25,6 +26,7 @@ const VALID_ROUTES: ReadonlySet<string> = new Set([
   'compare',
   'reports',
   'settings',
+  'laptop',
 ])
 
 export function parseHash(hash: string): ParsedRoute {

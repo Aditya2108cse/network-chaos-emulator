@@ -15,6 +15,7 @@ import { BuilderPage } from './pages/BuilderPage'
 import { ComparePage } from './pages/ComparePage'
 import { HistoryPage } from './pages/HistoryPage'
 import { LiveMonitorPage } from './pages/LiveMonitorPage'
+import { LaptopMonitorPage } from './pages/LaptopMonitorPage'
 import { OverviewPage } from './pages/OverviewPage'
 import { ProfilesPage } from './pages/ProfilesPage'
 import { ReportsPage } from './pages/ReportsPage'
@@ -74,7 +75,7 @@ export function App() {
     void loadData(offset)
   }, [loadData, offset])
 
-  // Keyboard shortcuts Alt+1..8 for rapid view navigation
+  // Keyboard shortcuts Alt+1..9 for rapid view navigation
   useEffect(() => {
     const order: RouteName[] = [
       'overview',
@@ -85,6 +86,7 @@ export function App() {
       'compare',
       'reports',
       'settings',
+      'laptop',
     ]
     const onKeyDown = (e: KeyboardEvent) => {
       if (!e.altKey || e.ctrlKey || e.metaKey || e.shiftKey) return
@@ -327,6 +329,8 @@ export function App() {
             onToast={pushToast}
           />
         )}
+
+        {route.name === 'laptop' && <LaptopMonitorPage client={client} />}
 
         {route.name === 'settings' && (
           <SettingsHelpPage

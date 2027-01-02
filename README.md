@@ -60,6 +60,39 @@ Visit [the dashboard](http://localhost:5173). The browser runs rootless simulati
 
 Verify frontend changes with `npm run typecheck`, `npm run lint`, `npm test` and `npm run build` from `frontend/`.
 
+## Connect Laptop: real-time measured network
+
+From the public dashboard choose **Connect Laptop** to open the local dashboard at
+[http://localhost:5173/#/laptop](http://localhost:5173/#/laptop) after starting it yourself.
+The hosted site never connects to the laptop API, uploads telemetry, or changes network settings.
+
+In WSL/Ubuntu, from the repository root after installing the Python and native Linux Node.js
+dependencies above:
+
+```sh
+bash scripts/start-local.sh
+```
+
+The script starts both loopback services, and Ctrl+C stops both. Choose **Laptop Monitor**
+(Alt+9). It reads actual Linux/WSL receive/transmit interface counters and plots rates about
+once per second. The C++ **Live Monitor** still shows independently labeled seeded simulation
+outputs; these are not host measurements. WSL shows its virtual interfaces, not all Windows adapters.
+
+Optional — in a second WSL terminal from the repository root, run exactly one local probe:
+
+```sh
+python3 scripts/laptop_probe.py --loopback
+# OR, if authorized to test the local network, probe the detected IPv4 gateway:
+python3 scripts/laptop_probe.py --gateway
+```
+
+Requires the Linux `ping` executable (Ubuntu package `iputils-ping`) and ordinary-user ICMP
+permission. No root is needed. Ctrl+C stops the probe; the dashboard clears stale data.
+Loopback measures the local stack; in WSL the gateway may be a virtual gateway. Unanswered
+ICMP probes may reflect filtering rather than actual forwarding loss. The browser cannot
+start these probes or real-network impairments, select arbitrary destinations, or expose the
+API. See [API contract](docs/API.md#local-laptop-telemetry-read-only).
+
 ## Authorized isolated labs
 
 Only use on a lab machine with user and network namespaces enabled. Never grant the API or its binary elevated capabilities. All live runs require --lab and create a fresh network namespace. A standalone TUN has no peer. The included lab harness sets up both endpoints, runs local traffic and compares the same delay against Linux NetEm.

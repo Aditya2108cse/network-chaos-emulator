@@ -284,6 +284,7 @@ export function SettingsHelpPage({
             ['Alt+6', 'Compare'],
             ['Alt+7', 'Reports'],
             ['Alt+8', 'Settings'],
+            ['Alt+9', 'Laptop Monitor'],
           ].map(([key, label]) => (
             <Badge key={key} tone="neutral">
               <span className="font-mono">{key}</span> {label}

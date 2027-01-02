@@ -11,6 +11,7 @@ from fastapi import (
     HTTPException,
     Path,
     Query,
+    Request,
     Response,
     WebSocket,
     WebSocketDisconnect,
@@ -19,6 +20,7 @@ from fastapi.exceptions import RequestValidationError
 from fastapi.middleware.cors import CORSMiddleware
 from fastapi.responses import JSONResponse
 
+from .laptop import local_only, sample_laptop
 from .models import Config, Experiment, Snapshot
 from .reports import export
 
@@ -301,3 +303,10 @@ async def metrics():
             if v is not None:
                 lines.append(f'netchaos_simulation_{k}{{phase="{data["phase"]}"}} {v}')
     return Response("\n".join(lines) + "\n", media_type="text/plain; version=0.0.4")
+
+
+@app.get("/local/telemetry")
+async def laptop_telemetry(request: Request, response: Response):
+    local_only(request, origin)
+    response.headers["Cache-Control"] = "no-store"
+    return sample_laptop()

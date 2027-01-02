@@ -7,6 +7,7 @@ import {
   GitCompare,
   History,
   LayoutDashboard,
+  Laptop,
   Menu,
   Moon,
   PlusCircle,
@@ -36,6 +37,7 @@ const NAV_ITEMS: ReadonlyArray<{
   { name: 'compare', label: 'Phase Comparison', shortcut: '6', icon: GitCompare },
   { name: 'reports', label: 'Report Export', shortcut: '7', icon: FileDown },
   { name: 'settings', label: 'Settings & Help', shortcut: '8', icon: Settings },
+  { name: 'laptop', label: PUBLIC_DEMO ? 'Connect Laptop' : 'Laptop Monitor', shortcut: '9', icon: Laptop },
 ]
 
 interface AppShellProps {
