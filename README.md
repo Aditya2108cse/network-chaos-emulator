@@ -1,8 +1,48 @@
-# NetChaos
+# NetChaos — Network Chaos Emulator
 
 <img src="frontend/public/netchaos-logo.svg" alt="NetChaos network logo" width="64" height="64">
 
-NetChaos runs seeded network resilience experiments using the original C++17 statistical engine. The local FastAPI service manages rootless simulations and saved reports. Authorized Linux lab operators can separately test real traffic through TUN or an optional NFQUEUE adapter. The React + TypeScript dashboard in `frontend/` provides experiment controls, real-time simulation charts, profiles, comparisons and report exports.
+## Project overview
+
+NetChaos is a software-only network resilience testing and monitoring project for Linux and Windows Subsystem for Linux (WSL2). It lets developers, students and network engineers investigate how application traffic behaves when a link becomes slow, unreliable or temporarily unavailable — without disrupting their normal network.
+
+### What it does
+
+- **Emulates network problems:** configurable delay, jitter, random or burst packet loss, bandwidth limits, duplication, reordering, corruption and complete partitions.
+- **Uses repeatable experiments:** the C++17 engine generates seeded synthetic UDP echo traffic and runs three phases: baseline (normal), chaos (impaired), and recovery (normal again).
+- **Measures outcomes:** compare simulated round-trip time (RTT), processing delay, loss, throughput and packet counts across phases. Save, compare and export results.
+- **Monitors the real machine:** the separate Laptop Monitor reads Linux/WSL network interface counters to show real RX/TX rates and interface drops/errors. An optional local ICMP probe adds measured RTT and unanswered-probe loss.
+- **Supports isolated labs:** authorized Linux operators can use the TUN or optional NFQUEUE adapters in disposable network namespaces. The normal terminal monitor and dashboard do not change the host network.
+
+### How it works
+
+```mermaid
+flowchart LR
+    U[User] --> D[React dashboard]
+    U --> T[Terminal CLI]
+    D --> A[Local FastAPI]
+    A --> E[C++17 simulation engine]
+    T --> E
+    E -->|JSON snapshots| A
+    E -->|JSON results| T
+    A --> S[SQLite history and reports]
+    A --> K[Read-only Linux interface counters]
+    T --> K
+```
+
+The simulator and monitor are independent: simulations generate virtual traffic, while the monitor reads existing real traffic. The hosted website is a read-only demo of captured simulation fixtures; live processing runs on your machine.
+
+### Technology stack
+
+| Component | Technology |
+|---|---|
+| Network models and engine | C++17, Linux TUN, optional NFQUEUE, CMake |
+| Backend | Python, FastAPI, WebSockets, SQLite |
+| Frontend | React, TypeScript, Vite, Tailwind CSS, Recharts |
+| Terminal | Bash launcher and Python standard library; C++ engine for simulations |
+| Tests and deployment | CTest, pytest, Vitest, GitHub Actions, Vercel static frontend |
+
+**Start here:** [First-time setup](#windows--wsl-get-or-update-the-project) · [Terminal monitor and simulations](#terminal-version-no-browser-or-node-required) · [Local dashboard](#run-the-dashboard-locally) · [Example experiment](#try-a-complete-experiment).
 
 ## Quick links
 
@@ -39,8 +79,13 @@ Open Windows PowerShell and enter Ubuntu:
 wsl -d Ubuntu-24.04
 ```
 
-Run the remaining commands **inside Ubuntu**, not PowerShell. If you already cloned the
-project, change to your actual checkout. For example:
+Run all remaining commands **inside Ubuntu (WSL)**, not Windows PowerShell. Native
+Linux users can skip the WSL command. Keep the checkout under your Linux home directory
+rather than under `/mnt/c` to avoid Windows/Linux toolchain conflicts.
+
+### Step 1 — Open the repository
+
+If you already cloned the project, change to your actual checkout. For example:
 
 ```sh
 cd ~/netchaos-ui
@@ -53,7 +98,7 @@ git pull --ff-only origin main
 
 If you have local uncommitted changes, commit or stash them yourself before switching
 branches. Do not use a force reset. If this is a fresh installation, clone into an unused
-directory instead:
+directory instead (install Git with `sudo apt install -y git` inside Ubuntu first if needed):
 
 ```sh
 cd ~
@@ -61,27 +106,41 @@ git clone https://github.com/Aditya2108cse/network-chaos-emulator.git netchaos-u
 cd netchaos-ui
 ```
 
-Install Ubuntu build dependencies once:
+### Step 2 — Install Ubuntu build dependencies (once)
 
 ```sh
 sudo apt update
-sudo apt install -y build-essential cmake python3 python3-venv iputils-ping
+sudo apt install -y git build-essential cmake python3 python3-venv iputils-ping
 ```
 
-The terminal counter monitor can run immediately with Python; the simulation and
-web backend require the build steps below.
+For terminal-only monitoring, Python 3.10+ is sufficient. To start immediately from the repository root:
+
+```sh
+python3 --version
+bash scripts/netchaos.sh monitor --count 10
+```
+
+For C++ simulations and the web dashboard, continue to Step 3.
 
 ## Build and verify
 
-Use a Linux shell with CMake, a C++17 compiler, Python 3.12 and venv. Tested on Ubuntu 24.04 WSL2. Run from the repository root.
+### Step 3 — Build the C++ engine and Python backend
+
+Skip this step if you only want the terminal interface-counter monitor; that needs Python and Linux counters, not the engine. For simulation, automated tests, or the full local web dashboard, use Ubuntu 24.04 WSL2 with Python 3.12 and run from the repository root.
 
 ```sh
 python3 -m venv .venv
 .venv/bin/pip install -r requirements.txt
 cmake -S . -B build
 cmake --build build -j2
+```
+
+Verify the installation (optional but recommended):
+
+```sh
 ctest --test-dir build --output-on-failure
 .venv/bin/python -m pytest -q
+bash scripts/netchaos.sh test
 build/chaos_emulator --simulate --config config/profile.json
 ```
 
@@ -160,14 +219,28 @@ still accepts `build/chaos_emulator --simulate --config config/profile.json`.
 ## Start the local API
 
 ```sh
-.venv/bin/uvicorn backend.app:app --host 127.0.0.1 --port 8000 --workers 1
+.venv/bin/uvicorn backend.app:app --host 127.0.0.1 --port 8000 --workers 1 --no-proxy-headers
 ```
 
 Use an ordinary user account. Keep the API on loopback with one worker per database. The API has no authentication and must not be publicly deployed; only the static demo is hosted. Open [Swagger UI](http://127.0.0.1:8000/docs). See [the contract](docs/API.md), [frontend handoff](docs/HANDOFF.md), [architecture](docs/ARCHITECTURE.md) and [status](PROJECT_STATUS.md).
 
 ## Run the dashboard locally
 
-Use native Linux Node.js 22 and npm inside the **same WSL distribution** as the repository. Verify `node -p "process.platform"` returns `linux`; Windows Node/npm on WSL files can fail with UNC path and esbuild errors. See [frontend setup and troubleshooting](frontend/README.md).
+### Step 4 — Install native Linux Node.js 22 (web dashboard only)
+
+Use native Linux Node.js and npm in the **same WSL distribution** as the repository. If Node is not installed inside Ubuntu, follow the [WSL Node.js setup](https://learn.microsoft.com/en-us/windows/dev-environment/javascript/nodejs-on-wsl) to install nvm, then run:
+
+```sh
+nvm install 22
+nvm use 22
+node --version
+npm --version
+node -p "process.platform"
+```
+
+The last command must print `linux`, not `win32`. If npm previously ran using Windows executables, follow [the frontend troubleshooting guide](frontend/README.md#wsl-troubleshooting-windows-npm--unc-paths) before reinstalling dependencies.
+
+### Step 5 — Start the local website
 
 After building the engine and installing Python dependencies above, install
 frontend dependencies once and launch both local services:
@@ -185,7 +258,7 @@ if Node is missing or reports win32.
 Alternatively, use two separate terminals. Start the backend in terminal 1 from the repository root:
 
 ```sh
-NETCHAOS_ORIGIN=http://localhost:5173 .venv/bin/uvicorn backend.app:app --host 127.0.0.1 --port 8000 --workers 1
+NETCHAOS_ORIGIN=http://localhost:5173 .venv/bin/uvicorn backend.app:app --host 127.0.0.1 --port 8000 --workers 1 --no-proxy-headers
 ```
 
 In terminal 2, from the repository root:
@@ -199,6 +272,28 @@ npm run dev
 Visit [the dashboard](http://localhost:5173). The browser runs rootless simulations only; live TUN/NFQUEUE experiments remain isolated CLI tools. Offline demo fixtures are clearly labeled; they are not live measurements.
 
 Verify frontend changes with `npm run typecheck`, `npm run lint`, `npm test` and `npm run build` from `frontend/`.
+
+## Try a complete experiment
+
+1. Start the local website, open [Experiment Builder](http://localhost:5173/#/builder), and choose duration 3 seconds, 100 packets/s, 10 ms latency, zero jitter and zero loss.
+2. Start the experiment and observe the [Live Monitor](http://localhost:5173/#/live) through baseline, chaos and recovery.
+3. Open the [Report Export](http://localhost:5173/#/reports) view to review and export recorded results.
+4. To repeat the same fixed-delay and partition checks without the website, run:
+
+```sh
+bash scripts/netchaos.sh simulate --duration 3 --pps 100 --latency-ms 10 --jitter-ms 0 --loss-p 0 --paced
+bash scripts/netchaos.sh test
+```
+
+Expected deterministic fixed-delay results (not real laptop measurements):
+
+| Phase | Echo RTT | Mean packet residence | Loss |
+|---|---:|---:|---:|
+| Baseline | 0 ms | 0 ms | 0% |
+| Chaos | 20 ms | 10 ms | 0% |
+| Recovery | 0 ms | 0 ms | 0% |
+
+RTT includes both directions of the synthetic echo. The partition test instead expects 100% chaos loss and unavailable chaos RTT. If you want actual interface measurements, use the next section.
 
 ## Connect Laptop: real-time measured network
 
